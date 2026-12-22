@@ -1,74 +1,92 @@
-<?php include 'config/config.php'?>
-<?php include 'config/Database.php'?>
-<?php session_start();?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đổi mật khẩu</title>
-    <link rel="icon" href="./coffeeshopdestop-master/assets/img/favicon.png" />
-    <link rel="stylesheet" href="./coffeeshopdestop-master/assets/css/style.css">
-</head>
-
 <?php
-    if (isset($_POST['submit'])) {
-        $re_pass = (isset($_POST['re-pass'])) ? $_POST['re-pass'] : '';
-        $pass_1 = (isset($_POST['pass-1'])) ? $_POST['pass-1'] : '';
-        $pass_2 = (isset($_POST['pass-2'])) ? $_POST['pass-2'] : '';
-        $email = (isset($_POST['email'])) ? $_POST['email'] : '';
+require_once __DIR__ . '/includes/bootstrap.php';
+require_login();
 
-        if ($pass_1 == $pass_2 && $pass_1 != '') {
-            $sql = "SELECT * FROM Users WHERE Username = '" . $_SESSION['Username'] . "' AND Password = sha1('$re_pass')";
-            if (count(Database::GetData($sql))) {
-                $sql = "UPDATE Users SET Password = sha1('$pass_1') WHERE Username = '" . $_SESSION['Username'] . "'";
-                if (Database::NonQuery($sql)) {
-                    $message = '<p style="color: #48CFAD;">Đổi mật khẩu thành công</p>';
-                    header('Location: logout.php');
-                }
-            } else {
-                $message = '<p style="color: #ED5565;">Mật khẩu không hợp lệ</p>';
-            }
+$errors = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verify_csrf()) {
+        $errors[] = 'Phiên thao tác không hợp lệ.';
+    } else {
+        $oldPass = $_POST['current_password'] ?? '';
+        $newPass1 = $_POST['new_password'] ?? '';
+        $newPass2 = $_POST['confirm_password'] ?? '';
+
+        if ($newPass1 === '' || strlen($newPass1) < 3) {
+            $errors[] = 'Mật khẩu mới cần ít nhất 3 ký tự.';
+        } elseif ($newPass1 !== $newPass2) {
+            $errors[] = 'Mật khẩu mới nhập lại không khớp.';
         } else {
-            $message = '<p style="color: #ED5565;">Mật khẩu không khớp</p>';
+            $user = db_query_one("SELECT Password FROM users WHERE Username = ?", 's', [$_SESSION['Username']]);
+            $needsUpgrade = false;
+            if (!$user || !verify_user_password($oldPass, $user['Password'], $needsUpgrade)) {
+                $errors[] = 'Mật khẩu hiện tại không chính xác.';
+            } else {
+                $hash = password_hash($newPass1, PASSWORD_DEFAULT);
+                db_execute("UPDATE users SET Password = ? WHERE Username = ?", 'ss', [$hash, $_SESSION['Username']]);
+                set_flash('success', 'Đổi mật khẩu thành công! Vui lòng giữ bảo mật tài khoản.');
+                header('Location: profile.php');
+                exit;
+            }
         }
     }
+}
+
+$pageTitle = 'Đổi mật khẩu — 22COFFEE';
+$activePage = 'profile.php';
+require_once __DIR__ . '/includes/header.php';
 ?>
 
-<body class="profile__bg d-flex-center">
-    <img class="profile__avatar" src="<?=$_SESSION['Avatar']?>" alt="Avatar">
-    <div class="profile__form">
-        <div class="profile__form--header">
-            <h3>Đổi mật khẩu</h3>
-        </div>
-        <form class="profile__form--body" method="POST">
-            <div class="profile__group">
-                <b>Mật khẩu cũ: </b>
-                <input type="password" name="re-pass">
-            </div>
-            <div class="profile__group">
-                <b>Mật khẩu mới: </b>
-                <input type="password" name="pass-1">
-            </div>
-            <div class="profile__group">
-                <b>Nhập lại mật khẩu mới: </b>
-                <input type="password" name="pass-2">
-            </div>
-            <div class="profile__group d-flex-center">
-                <div>
-                    <input class="btn" name="submit" type="submit" value="Đổi mật khẩu">
-                    <a class="btn" href="/profile.php">Thông tin cá nhân</a>
-                    <a class="btn" href="/">Trang chủ</a>
-                </div>
-            </div>
-        </form>
-        <?php
-            if (isset($message)) {
-                echo '<div class="profile__form--footer">' . $message . '</div>';
-            }
-        ?>
+<section class="page-banner">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="index.php">Trang chủ</a>
+      <span>/</span>
+      <a href="profile.php">Tài khoản</a>
+      <span>/</span>
+      <span>Đổi mật khẩu</span>
     </div>
-</body>
+    <h1>Đổi mật khẩu</h1>
+    <p>Bảo vệ tài khoản 22COFFEE của bạn bằng mật khẩu an toàn hơn.</p>
+  </div>
+</section>
 
-</html>
+<main class="section">
+  <div class="container" style="max-width:560px;">
+    <div class="card">
+      <h2 class="card-title">Cập nhật mật khẩu mới</h2>
+
+      <?php if (!empty($errors)): ?>
+        <div class="alert alert-error">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <div>
+            <?php foreach ($errors as $err): ?>
+              <div><?= e($err) ?></div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endif; ?>
+
+      <form method="POST">
+        <?= csrf_field() ?>
+        <div class="form-group">
+          <label class="form-label" for="cp_old">Mật khẩu hiện tại</label>
+          <input id="cp_old" type="password" name="current_password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cp_new1">Mật khẩu mới</label>
+          <input id="cp_new1" type="password" name="new_password" class="form-control" autocomplete="new-password" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cp_new2">Nhập lại mật khẩu mới</label>
+          <input id="cp_new2" type="password" name="confirm_password" class="form-control" autocomplete="new-password" required />
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
+          <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-check"></i> Xác nhận đổi</button>
+          <a href="profile.php" class="btn btn-outline btn-lg">Quay lại</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<?php require_once __DIR__ . '/includes/footer.php'; ?>

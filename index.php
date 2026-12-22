@@ -1,360 +1,430 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- reset css -->
-    <link rel="stylesheet" href="./coffeeshopdestop-master/assets/css/reset.css" />
-    <!-- font awe -->
-     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css">
-    <!-- style css -->
-    <link rel="stylesheet" href="./coffeeshopdestop-master/assets/css/style.css" />
-    <!-- Nhúng font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Sen:wght@400..800&display=swap"
-      rel="stylesheet"
-    />
-    <!-- rps -->
-     <link rel="stylesheet" href="./coffeeshopdestop-master/assets/css/responsive.css">
-    <title>22COFFEE - Nơi khơi nguồn cảm hứng!</title>
-  </head>
-  <body>
-    <header class="header fixed">
-      <div class="main-content">
-        <div class="body headerrps">
-          <!-- Logo website -->
-          <a href="" class="Logo header__Logo">22COFFEE</a>
-          <!-- <img src="./assets/img/Lg.svg" alt="22COFFEE" class="Logo" /> -->
-          <!-- Thanh điều hướng nav -->
-     <div class="navbar">
-  <div class="logo"></div>
-  <ul class="nav-buttons">
-    <li><a href="#products" class="btn">Home</a></li>
-    <li><a href="#products" class="btn">Menu</a></li>
-    <li><a href="contact.php" class="btn">Contact</a></li>
-    <li>
-      <a href="cart.php" class="btn cart-btn">
-        <i class="fas fa-shopping-cart"></i>
-      </a>
-    </li>
-  </ul>
-</div>
+<?php
+$pageTitle = '22COFFEE — Flagship Coffee Roastery & Không gian cảm hứng';
+$activePage = 'index.php';
+require_once __DIR__ . '/includes/header.php';
 
-<!-- Font Awesome -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+$categories = db_query_all(
+    "SELECT c.CategoryID, c.CategoryName, COUNT(p.ProductID) AS total
+     FROM categories c
+     LEFT JOIN products p ON p.CategoryID = c.CategoryID AND p.Status = 1
+     GROUP BY c.CategoryID, c.CategoryName
+     HAVING total > 0
+     ORDER BY c.CategoryID ASC"
+);
 
+$allProducts = db_query_all(
+    "SELECT p.*, c.CategoryName
+     FROM products p
+     LEFT JOIN categories c ON p.CategoryID = c.CategoryID
+     WHERE p.Status = 1
+     ORDER BY p.IsFeatured DESC, p.SoldCount DESC, p.ProductID ASC"
+);
 
-          <!-- Nút bấm Sign-up -->
-          <?php
-session_start(); // Nếu ở đầu file đã có rồi thì không cần thêm nữa
+$featuredProducts = array_slice($allProducts, 0, 6);
+$productsByCat = [];
+foreach ($allProducts as $prod) {
+    $productsByCat[(int)$prod['CategoryID']][] = $prod;
+}
+
+$spotlightProducts = db_query_all(
+    "SELECT * FROM products WHERE ProductID IN (4, 9, 10) AND Status = 1 ORDER BY FIELD(ProductID, 4, 9, 10)"
+);
+if (count($spotlightProducts) < 3) {
+    $spotlightProducts = array_slice($allProducts, 0, 3);
+}
+
+$reviews = db_query_all(
+    "SELECT r.*, p.ProductName
+     FROM reviews r
+     LEFT JOIN products p ON r.ProductID = p.ProductID
+     WHERE r.IsApproved = 1
+     ORDER BY r.CreatedAt DESC
+     LIMIT 12"
+);
+
+$totalProducts = count($allProducts);
+$totalSold = (int)(db_query_one("SELECT COALESCE(SUM(SoldCount), 0) AS c FROM products")['c'] ?? 0);
+
+$catIcons = ['fa-mug-hot', 'fa-whiskey-glass', 'fa-leaf', 'fa-blender', 'fa-lemon', 'fa-bread-slice'];
+
+function render_product_card(array $p): void {
 ?>
-<!-- Nút bấm Sign-up -->
-<div class="action rps1" style="position: relative;">
-    <?php if (isset($_SESSION['DisplayName'])): ?>
-        <div class="user-menu" style="cursor: pointer; position: relative;">
-            <span id="userName">Hi, <?= htmlspecialchars($_SESSION['DisplayName']) ?></span>
-            <div id="dropdownMenu" style="display: none; position: absolute; top: 25px; right: 0; background: white; border: 1px solid #ccc; border-radius: 5px; min-width: 150px; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
-                <a href="profile.php" style="display: block; padding: 8px 12px; text-decoration: none; color: black;">Thông tin cá nhân</a>
-                <a href="logout.php" style="display: block; padding: 8px 12px; text-decoration: none; color: black;">Đăng xuất</a>
-            </div>
-        </div>
-    <?php else: ?>
-        <a href="sign.php" class="btn btn-sign-up">Tài Khoản</a>
-    <?php endif; ?>
-</div>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const userName = document.getElementById("userName");
-        const menu = document.getElementById("dropdownMenu");
-
-        if (userName) {
-            userName.addEventListener("click", function() {
-                menu.style.display = (menu.style.display === "block") ? "none" : "block";
-            });
-
-            document.addEventListener("click", function(e) {
-                if (!userName.contains(e.target) && !menu.contains(e.target)) {
-                    menu.style.display = "none";
-                }
-            });
-        }
-    });
-</script>
-
-</div>
-
-          </div>
-        </div>
-      </div>
-    </header>
-    <!-- Nhúng font awesome -->
-    <!-- <div class="mobile-header">
-      <!- menu -->
-       <!-- <input type="checkbox" name="menu-checkbox" id="menu-checkbox" class="menu-checkbox" hidden>
-       <lable for="menu-checkbox">
-        <i class="fa-solid fa-bars menu-header__icon"></i>
-         <! <svg class=menu-header__icon xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">!Font Awesome Free v7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.<path d="M96 160C96 142.3 110.3 128 128 128L512 128C529.7 128 544 142.3 544 160C544 177.7 529.7 192 512 192L128 192C110.3 192 96 177.7 96 160zM96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320zM544 480C544 497.7 529.7 512 512 512L128 512C110.3 512 96 497.7 96 480C96 462.3 110.3 448 128 448L512 448C529.7 448 544 462.3 544 480z"/></svg> -->
-      <!-- </lable> -->
-      <!-- overlay -->
-       <!-- <label for="menu-checkbox" class="menu-overlay"></label>
-    </div> -->
-    <main>
-      <!-- hero -->
-      <div class="hero">
-        <div class="main-content">
-          <div class="body">
-            <!-- hero left -->
-            <div class="media-block">
-              <img src="./coffeeshopdestop-master/assets/img/quancf.jpg" alt="img" class="img" />
-            </div>
-
-            <!-- hero right -->
-            <div class="content-block">
-              <h1 class="heading">
-                Chào mừng đến với 22Coffee – nơi khơi nguồn cảm hứng mỗi ngày!
-              </h1>
-              <p class="desc">
-                Tọa lạc giữa lòng thành phố nhộn nhịp, 22Coffee là không gian lý
-                tưởng để bạn thưởng thức hương vị cà phê nguyên chất, thả mình
-                vào giai điệu nhẹ nhàng và tận hưởng khoảnh khắc thư giãn. Từ
-                những ly espresso đậm đà đến các món đá xay mát lạnh, mỗi thức
-                uống tại quán đều được chăm chút tỉ mỉ để mang đến trải nghiệm
-                trọn vẹn nhất. Hãy ghé 22Coffee – nơi ly cà phê không chỉ là
-                thức uống, mà là cả một câu chuyện!
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- popular -->
-      <div class="popular">
-        <div class="main-content">
-          <div class="popular-top">
-            <div class="info">
-              <h2 class="heading-lv2">
-                "Cà Phê – Hương Vị Kết Nối và Năng Lượng Cuộc Sống"
-              </h2>
-              <p class="desc">
-               <pre class="over">
-      Uống cà phê không chỉ giúp tinh thần tỉnh táo và tăng khả năng tập trung, mà còn mang lại những phút giây thư giãn quý giá bên
-      người thân. Một tách cà phê vào buổi sáng hay chiều muộn có thể trở thành dịp để trò chuyện, chia sẻ và gắn kết tình cảm. Trong
-      nhịp sống bận rộn, việc cùng nhau thưởng thức cà phê giúp ta chậm lại một chút để cảm nhận niềm vui giản dị và sự ấm áp từ
-      những mối quan hệ thân thương.
-               </pre>
-              </p>
-            </div>
-          </div>
-     
-<!-- Phần sản phẩm -->
-<section id="products" class="popular">
-  <div class="main-content">
-    <h2 class="heading-lv2">Menu Hôm Nay</h2>
-    <div class="course-list">
-        <!-- Các sản phẩm ở đây -->
-    </div>
-  </div>
-</section>
-
-    <!-- Danh sách sản phẩm: 3-3 -->
-    <div class="course-list">
-
-      <!-- Sản phẩm 1 -->
-      <div class="course-item">
-        <img src="./coffeeshopdestop-master/assets/img/cfden1.jpg" alt="Cà phê đen" class="thumb">
-        <div class="info">
-          <h3 class="title">Cà phê đen</h3>
-          <p class="desc">"Một ly cà phê đen, một khởi đầu mới - đen đá không đường."</p>
-          <div class="foot">
-            <span class="price">27.000VND</span>
-            <form method="POST" action="add_to_cart.php">
-              <input type="hidden" name="id" value="1">
-              <input type="hidden" name="name" value="Cà phê đen">
-              <input type="hidden" name="price" value="27000">
-              <input type="number" name="quantity" value="1" min="1">
-              <button type="submit" name="add_to_cart" class="btn btn-dh">🛒 Đặt mua</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sản phẩm 2 -->
-      <div class="course-item">
-        <img src="./coffeeshopdestop-master/assets/img/cfmuoi1.jpg" alt="Cà phê muối" class="thumb">
-        <div class="info">
-          <h3 class="title">Cà phê muối</h3>
-          <p class="desc">"Ngọt thì ai cũng thích còn mặn, phải thử mới hiểu."</p>
-          <div class="foot">
-            <span class="price">40.000VND</span>
-            <form method="POST" action="add_to_cart.php">
-              <input type="hidden" name="id" value="2">
-              <input type="hidden" name="name" value="Cà phê muối">
-              <input type="hidden" name="price" value="40000">
-              <input type="number" name="quantity" value="1" min="1">
-              <button type="submit" name="add_to_cart" class="btn btn-dh">🛒 Đặt mua</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sản phẩm 3 -->
-      <div class="course-item">
-        <img src="./coffeeshopdestop-master/assets/img/cfbacxiu1.jpg" alt="Bạc xỉu" class="thumb">
-        <div class="info">
-          <h3 class="title">Bạc xỉu</h3>
-          <p class="desc">"Bạc xỉu ngọt lịm đầu môi, uống xong tỉnh giấc, nhẹ trôi một ngày."</p>
-          <div class="foot">
-            <span class="price">34.000VND</span>
-            <form method="POST" action="add_to_cart.php">
-              <input type="hidden" name="id" value="3">
-              <input type="hidden" name="name" value="Bạc xỉu">
-              <input type="hidden" name="price" value="34000">
-              <input type="number" name="quantity" value="1" min="1">
-              <button type="submit" name="add_to_cart" class="btn btn-dh">🛒 Đặt mua</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sản phẩm 4 -->
-      <div class="course-item">
-        <img src="./coffeeshopdestop-master/assets/img/socola3.jpg" alt="Latte socola marou" class="thumb">
-        <div class="info">
-          <h3 class="title">Latte socola marou</h3>
-          <p class="desc">"Latte Marou, ngọt môi cười, cà phê quyện vị - chuyện đời thêm thơ."</p>
-          <div class="foot">
-            <span class="price">42.000VND</span>
-            <form method="POST" action="add_to_cart.php">
-              <input type="hidden" name="id" value="4">
-              <input type="hidden" name="name" value="Latte socola marou">
-              <input type="hidden" name="price" value="42000">
-              <input type="number" name="quantity" value="1" min="1">
-              <button type="submit" name="add_to_cart" class="btn btn-dh">🛒 Đặt mua</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sản phẩm 5 -->
-      <div class="course-item">
-        <img src="./coffeeshopdestop-master/assets/img/cfsua2.jpg" alt="Cà phê sữa" class="thumb">
-        <div class="info">
-          <h3 class="title">Cà phê sữa</h3>
-          <p class="desc">"Cà phê sữa, một chút thôi...mà khiến lòng chợt bồi hồi, nhớ ai..."</p>
-          <div class="foot">
-            <span class="price">29.000VND</span>
-            <form method="POST" action="add_to_cart.php">
-              <input type="hidden" name="id" value="5">
-              <input type="hidden" name="name" value="Cà phê sữa">
-              <input type="hidden" name="price" value="29000">
-              <input type="number" name="quantity" value="1" min="1">
-              <button type="submit" name="add_to_cart" class="btn btn-dh">🛒 Đặt mua</button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sản phẩm 6 -->
-      <div class="course-item">
-        <img src="./coffeeshopdestop-master/assets/img/americano3.jpg" alt="Americano" class="thumb">
-        <div class="info">
-          <h3 class="title">Americano</h3>
-          <p class="desc">"Americano đen đá, tỉnh cả buổi chiều tà. Không đường, không cần ngọt, mặn mà đời vẫn qua."</p>
-          <div class="foot">
-            <span class="price">32.000VND</span>
-            <form method="POST" action="add_to_cart.php">
-              <input type="hidden" name="id" value="6">
-              <input type="hidden" name="name" value="Americano">
-              <input type="hidden" name="price" value="32000">
-              <input type="number" name="quantity" value="1" min="1">
-              <button type="submit" name="add_to_cart" class="btn btn-dh">🛒 Đặt mua</button>
-            </form>
-          </div>
-        </div>
-      </div>
-             
-    </div>
-  </div>
-</section>
-
-<!-- Phần giới thiệu -->
-<section class="feature">
-  <div class="main-content">
-    <div class="body">
-      <div class="images">
-        <img class="lower" src="./coffeeshopdestop-master/assets/img/ft1.jpg" alt="Ảnh learn">
-        <img src="./coffeeshopdestop-master/assets/img/relax.jpg" alt="Ảnh relax">
-      </div>
-      <div class="content">
-        <h2 class="heading-lv2">"Thư Giãn Cùng Cà Phê Sau Giờ Học"</h2>
-        <p class="desc desc0">Sau những giờ học căng thẳng, một ly cà phê nhẹ nhàng như món quà nhỏ giúp xoa dịu tâm trí...</p>
+  <article class="product-card">
+    <a href="product.php?id=<?= (int)$p['ProductID'] ?>" class="product-media">
+      <img src="<?= e(asset_url($p['Image'])) ?>" alt="<?= e($p['ProductName']) ?>" loading="lazy" />
+      <?php if (!empty($p['Tag'])): ?>
+        <span class="product-tag"><?= e($p['Tag']) ?></span>
+      <?php endif; ?>
+    </a>
+    <div class="product-body">
+      <span class="product-cat"><?= e($p['CategoryName'] ?? '22COFFEE') ?></span>
+      <h3 class="product-title">
+        <a href="product.php?id=<?= (int)$p['ProductID'] ?>"><?= e($p['ProductName']) ?></a>
+      </h3>
+      <p class="product-desc"><?= e($p['Description']) ?></p>
+      <div class="product-foot">
+        <span class="product-price"><?= money_vnd($p['Price']) ?></span>
+        <form method="POST" action="add_to_cart.php">
+          <?= csrf_field() ?>
+          <input type="hidden" name="id" value="<?= (int)$p['ProductID'] ?>" />
+          <input type="hidden" name="quantity" value="1" />
+          <input type="hidden" name="size" value="M" />
+          <input type="hidden" name="redirect" value="cart.php" />
+          <button type="submit" class="btn btn-copper btn-sm">
+            <i class="fa-solid fa-cart-plus"></i> Đặt mua
+          </button>
+        </form>
       </div>
     </div>
-  </div>
-</section>
-               <div class="feature ft2">
-          <div class="main-content">
-          <div class="body">
-          <div class="images">
-          <img src="./coffeeshopdestop-master/assets/img/ft2.jpg" alt="Ảnh bóng đèn sáng tạo">
-          </div>
-        <div class="content">
-          <h2 class="heading-lv2">"Cà phê – Nơi ý tưởng lặng lẽ nảy mầm"</h2>
-          <p class="desc desc0">Đôi khi, cảm hứng không đến từ những điều ồn ào, mà khẽ chạm trong khoảnh khắc lặng yên, khi ta ngồi trước ly cà phê còn nóng. Mùi thơm trầm ấm, vị đắng nhẹ nơi đầu lưỡi như nhắc nhở rằng: mọi điều sáng tạo đều bắt đầu từ tĩnh lặng. Cà phê không thúc ép ta phải vội, mà chậm rãi mở ra một không gian – nơi suy nghĩ được buông lơi, ý tưởng được lắng nghe, và cảm xúc được viết nên thành câu chữ. Trong chiếc cốc nhỏ, đôi khi là cả một thế giới đang hình thành.</p>
+  </article>
+<?php
+}
+?>
 
-        </div>
+<main>
+  <!-- Hero (Pixel-flush top alignment) -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-crown"></i> Flagship Roastery • Yên Bái</span>
+          <h1 class="hero-title">
+            Khơi nguồn <span class="accent">cảm hứng</span> từ từng tách cà phê nguyên bản
+          </h1>
+          <p class="hero-desc">
+            Không gian 3 tầng ấm áp giữa lòng thành phố — nơi hội tụ hơn <?= $totalProducts ?> thức uống rang mộc, trà trái cây thanh mát và bánh nướng bơ Pháp ra lò mỗi sáng. Đặt online giao nhanh hoặc ghé quán tận hưởng từng khoảnh khắc đáng nhớ.
+          </p>
+          <div class="hero-actions">
+            <a href="menu.php" class="btn btn-primary btn-lg"><i class="fa-solid fa-mug-saucer"></i> Khám phá <?= $totalProducts ?>+ món</a>
+            <a href="contact.php" class="btn btn-outline btn-lg"><i class="fa-regular fa-calendar-check"></i> Đặt bàn trước</a>
           </div>
-          </div>
         </div>
-        <!-- main -->
+
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong><?= $totalProducts ?>+</strong>
+            <span>Đồ uống &amp; bánh nướng</span>
+          </div>
+          <div class="hero-stat">
+            <strong><?= number_format($totalSold) ?>+</strong>
+            <span>Ly đã phục vụ</span>
+          </div>
+          <div class="hero-stat">
+            <strong>3 tầng</strong>
+            <span>Không gian đẳng cấp</span>
+          </div>
         </div>
       </div>
-    </main>
-    <!-- footer -->
-     <footer class="footer">
-    <div class="main-content">
-      <div class="row">
-        <!-- clum1 -->
-        <div class="column">
-          <a href="https://www.facebook.com/khanhvu.2912/" target="_blank" class="Logo1">22COFFEE</a>
+
+      <div class="hero-visual">
+        <div class="hero-frame">
+          <img src="assets/img/gen/roastery_hero.jpg" alt="Không gian 3 tầng sang trọng của 22COFFEE" />
         </div>
-        <!-- clum2 -->
-        <div class="column">
-          <h3 class="title">Giới thiệu</h3>
-          <ul class="list">
-            <li><a href="!#" target="_blank">Về chúng tôi</a></li>
-            <li><a href="!#" target="_blank">Sản phẩm</a></li>
-            <li><a href="!#" target="_blank">Tuyển dụng</a></li>
+        <div class="hero-float-top">
+          <i class="fa-solid fa-star"></i> 4.9/5 • 1.200+ khách yêu thích
+        </div>
+        <div class="hero-float-card">
+          <div class="hero-float-icon"><i class="fa-solid fa-award"></i></div>
+          <div>
+            <strong>Hạt rang mộc 100%</strong>
+            <span>Mẻ rang mới mỗi tuần từ Cầu Đất</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Calm Static Trust Strip -->
+  <div class="trust-strip" aria-label="Điểm nổi bật 22COFFEE">
+    <div class="container trust-row-clean">
+      <span class="trust-item"><i class="fa-solid fa-seedling"></i> Rang mộc Cầu Đất</span>
+      <span class="trust-item"><i class="fa-solid fa-mug-hot"></i> Chuẩn Barista</span>
+      <span class="trust-item"><i class="fa-solid fa-bread-slice"></i> Bánh bơ Pháp mỗi sáng</span>
+      <span class="trust-item"><i class="fa-solid fa-motorcycle"></i> Giao nhanh 25 phút</span>
+      <span class="trust-item"><i class="fa-solid fa-wifi"></i> 3 tầng • Wi-Fi &amp; Ổ cắm</span>
+    </div>
+  </div>
+
+  <!-- 6-Category Showcase -->
+  <section class="section section--soft">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Danh mục đa dạng</span>
+          <h2 class="section-heading">Chọn vị hợp tâm trạng</h2>
+          <p class="section-sub">Từ cà phê phin truyền thống, espresso Ý, matcha kem cheese đến cold brew cam vàng và bánh ngọt cao cấp.</p>
+        </div>
+        <a href="menu.php" class="btn btn-outline">Xem toàn bộ menu <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+
+      <div class="category-grid">
+        <?php foreach ($categories as $idx => $cat): ?>
+          <a href="menu.php?category=<?= (int)$cat['CategoryID'] ?>" class="category-card">
+            <div class="category-icon">
+              <i class="fa-solid <?= $catIcons[$idx % count($catIcons)] ?>"></i>
+            </div>
+            <div>
+              <strong><?= e($cat['CategoryName']) ?></strong>
+              <span><?= (int)$cat['total'] ?> món đang phục vụ</span>
+            </div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dark Espresso Spotlight Band -->
+  <section class="spotlight-band">
+    <div class="container spotlight-grid">
+      <div>
+        <span class="eyebrow" style="background:rgba(176,138,34,0.28); color:#f3e8c8; border:1px solid rgba(210,180,140,0.35);">
+          <i class="fa-solid fa-gem"></i> Bộ sưu tập đặc trưng
+        </span>
+        <h2>Ba hương vị làm nên tên tuổi 22COFFEE</h2>
+        <p>Được khách quen bình chọn nhiều nhất trong năm qua — từ lớp kem muối mặn béo mịn đến hương cam vàng tươi mát ủ lạnh 18 giờ và trà vải hoa hồng thanh dịu.</p>
+        <div class="mt-3" style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="menu.php" class="btn btn-gold btn-lg">Thưởng thức ngay <i class="fa-solid fa-arrow-right"></i></a>
+          <a href="about.php" class="btn btn-outline-light btn-lg">Câu chuyện rang xay</a>
+        </div>
+      </div>
+
+      <div class="spotlight-cards">
+        <?php foreach ($spotlightProducts as $sp): ?>
+          <a href="product.php?id=<?= (int)$sp['ProductID'] ?>" class="spotlight-mini">
+            <img src="<?= e(asset_url($sp['Image'])) ?>" alt="<?= e($sp['ProductName']) ?>" loading="lazy" />
+            <div class="spotlight-mini-body">
+              <strong><?= e($sp['ProductName']) ?></strong>
+              <span><?= money_vnd($sp['Price']) ?></span>
+            </div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Tabbed Menu Preview -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head" style="margin-bottom:24px;">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-fire"></i> Menu hôm nay</span>
+          <h2 class="section-heading">Khám phá hương vị mới mỗi ngày</h2>
+          <p class="section-sub">Chọn nhanh từng nhóm món ngay bên dưới — đầy đủ size S/M/L, tùy chỉnh đường &amp; đá theo gu của bạn.</p>
+        </div>
+        <a href="menu.php" class="btn btn-primary">Mở toàn bộ <?= $totalProducts ?> món <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+
+      <div class="pill-tabs" style="margin-bottom:30px;">
+        <button type="button" class="pill-tab is-active" data-home-tab="featured">Nổi bật nhất</button>
+        <?php foreach ($categories as $cat): ?>
+          <button type="button" class="pill-tab" data-home-tab="cat-<?= (int)$cat['CategoryID'] ?>">
+            <?= e($cat['CategoryName']) ?>
+          </button>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="product-grid home-menu-pane is-active" id="pane-featured">
+        <?php foreach ($featuredProducts as $p) render_product_card($p); ?>
+      </div>
+
+      <?php foreach ($categories as $cat):
+        $cid = (int)$cat['CategoryID'];
+        $catItems = array_slice($productsByCat[$cid] ?? [], 0, 6);
+      ?>
+        <div class="product-grid home-menu-pane" id="pane-cat-<?= $cid ?>">
+          <?php foreach ($catItems as $p) render_product_card($p); ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <!-- 3-Floor Flagship Architecture -->
+  <section class="section section--soft">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-building"></i> Không gian 3 tầng</span>
+          <h2 class="section-heading">Trải nghiệm quán cà phê quy mô flagship</h2>
+          <p class="section-sub">Mỗi tầng được thiết kế với một nhịp cảm xúc riêng — đáp ứng trọn vẹn nhu cầu làm việc, hẹn hò và thư giãn.</p>
+        </div>
+      </div>
+
+      <div class="floors-grid">
+        <article class="floor-card">
+          <div class="floor-media">
+            <img src="coffeeshopdestop-master/assets/img/quancf.jpg" alt="Tầng 1 Quầy Rang và Espresso Bar" loading="lazy" />
+            <span class="floor-badge">TẦNG 1 • BAR</span>
+          </div>
+          <div class="floor-body">
+            <h3>Quầy Rang &amp; Espresso Bar</h3>
+            <p>Không gian mở ngập tràn hương cà phê mới rang, trực tiếp xem barista chiết xuất espresso và rót latte art tinh tế.</p>
+          </div>
+        </article>
+
+        <article class="floor-card">
+          <div class="floor-media">
+            <img src="coffeeshopdestop-master/assets/img/ft1.jpg" alt="Tầng 2 Không gian làm việc và đọc sách" loading="lazy" />
+            <span class="floor-badge">TẦNG 2 • WORKSPACE</span>
+          </div>
+          <div class="floor-body">
+            <h3>Không gian Làm việc &amp; Đọc sách</h3>
+            <p>Ánh sáng dịu mắt, bàn rộng có ổ cắm điện, Wi-Fi tốc độ cao và phòng họp nhóm riêng tư cho học tập &amp; sáng tạo.</p>
+          </div>
+        </article>
+
+        <article class="floor-card">
+          <div class="floor-media">
+            <img src="coffeeshopdestop-master/assets/img/relax.jpg" alt="Tầng 3 Lounge và Acoustic Rooftop" loading="lazy" />
+            <span class="floor-badge">TẦNG 3 • LOUNGE</span>
+          </div>
+          <div class="floor-body">
+            <h3>Lounge &amp; Acoustic Rooftop</h3>
+            <p>Góc chill ngắm hoàng hôn thành phố với ghế gỗ ấm, cây xanh thoáng mát và những đêm nhạc acoustic dịu êm cuối tuần.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4-Step Craft Process -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-mortar-pestle"></i> Quy trình chuẩn vị</span>
+          <h2 class="section-heading">Hành trình từ nông trại đến tách cà phê</h2>
+        </div>
+      </div>
+
+      <div class="process-grid">
+        <div class="process-card">
+          <div class="process-num">01</div>
+          <h3>Tuyển hạt vùng cao</h3>
+          <p>Thu hái chín 100% từ Cầu Đất (Lâm Đồng) và nông trại Đắk Lắk đạt chuẩn hương vị.</p>
+        </div>
+        <div class="process-card">
+          <div class="process-num">02</div>
+          <h3>Rang mộc thủ công</h3>
+          <p>Mẻ rang nhỏ kiểm soát nhiệt độ chính xác mỗi tuần, tuyệt đối không tẩm phụ gia.</p>
+        </div>
+        <div class="process-card">
+          <div class="process-num">03</div>
+          <h3>Ủ &amp; chiết xuất tinh tế</h3>
+          <p>Cold brew ủ lạnh 18 giờ, espresso chuẩn áp suất 9 bar, phin truyền thống chậm rãi.</p>
+        </div>
+        <div class="process-card">
+          <div class="process-num">04</div>
+          <h3>Phục vụ trọn cảm xúc</h3>
+          <p>Tùy biến size, đường, đá theo gu riêng và giữ trọn hương vị khi giao đến tận tay bạn.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Flagship Combos & Offers -->
+  <section class="section section--soft">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-tags"></i> Ưu đãi độc quyền</span>
+          <h2 class="section-heading">Combo tiết kiệm cho mọi khoảnh khắc</h2>
+        </div>
+      </div>
+
+      <div class="combo-grid">
+        <div class="combo-card">
+          <span class="badge badge-gold" style="align-self:flex-start;">Buổi sáng năng lượng</span>
+          <h3>Combo Sáng Tỉnh Táo</h3>
+          <div class="combo-price">59.000đ <small>67.000đ</small></div>
+          <ul class="combo-list">
+            <li><i class="fa-solid fa-check"></i> 1 Croissant Bơ Pháp nướng nóng</li>
+            <li><i class="fa-solid fa-check"></i> 1 Cà phê đen / sữa / Americano</li>
+            <li><i class="fa-solid fa-check"></i> Áp dụng khung giờ 07:00 – 11:00</li>
           </ul>
+          <a href="combo.php#morning" class="btn btn-outline btn-block">Chọn món &amp; đặt combo</a>
         </div>
-        <!-- clum3 -->
-        <div class="column">
-          <h3 class="title">Liên hệ</h3>
-          <ul class="list">
-             <li><a href="!#" target="_blank"><strong>Địa chỉ</strong>: Yên Bái City</a></li>
-            <li><a href="mailto:Khanhvu@gmail.com"><strong>Email</strong>: VuKhanh12345.com@gmail.com@gmail.com</a></li>
-            <li><a href="tel:0395367117
-              "><strong>Phone</strong>: 0395367117</a></li>
+
+        <div class="combo-card combo-card--featured">
+          <span class="badge" style="align-self:flex-start; background:var(--gold); color:#fff;">Phổ biến nhất</span>
+          <h3>Bộ Đôi Signature 22</h3>
+          <div class="combo-price">85.000đ <small>98.000đ</small></div>
+          <ul class="combo-list">
+            <li><i class="fa-solid fa-check"></i> 1 Cà phê muối béo mịn (Size M)</li>
+            <li><i class="fa-solid fa-check"></i> 1 Cold Brew Cam Vàng (Size M)</li>
+            <li><i class="fa-solid fa-check"></i> Tặng kèm ưu tiên pha chế &amp; đá riêng</li>
           </ul>
+          <a href="combo.php#signature" class="btn btn-gold btn-block">Chọn vị &amp; đặt ngay</a>
         </div>
-        <!-- clum4 -->
-        <div class="column">
-          <h3 class="title">The 22Coffee</h3>
-          <div class="social"><a href="https://www.facebook.com/khanhvu.2912/" target="_blank">
-            <img src="./coffeeshopdestop-master/assets/img/f.svg" alt="Logo Facebook" class="icon"></a>
-            <a href="https://www.instagram.com/___khanhvu/" target="_blank">
-              <img src="./coffeeshopdestop-master/assets/img/instagram.svg" alt="Logo Instagram" class="icon">
-            </a></div>
+
+        <div class="combo-card">
+          <span class="badge badge-gold" style="align-self:flex-start;">Đặt bàn &amp; Nhóm</span>
+          <h3>Gói Họp Nhóm &amp; Workshop</h3>
+          <div class="combo-price">Ưu đãi 15%</div>
+          <ul class="combo-list">
+            <li><i class="fa-solid fa-check"></i> Khu vực riêng tầng 2 từ 6–25 khách</li>
+            <li><i class="fa-solid fa-check"></i> Máy chiếu, Wi-Fi riêng &amp; ổ cắm đầy đủ</li>
+            <li><i class="fa-solid fa-check"></i> Giảm 15% tổng bill đồ uống &amp; bánh</li>
+          </ul>
+          <a href="combo.php#group" class="btn btn-outline btn-block">Đặt lịch theo nhóm</a>
         </div>
-      </div>  
-      <div class="copyright">
-        <p>Copyright ©2025 22COFFEE - Design by Vu Trong Khanh</p>
       </div>
     </div>
-     </footer>
-<img src="./coffeeshopdestop-master/uploads/<?= $row['Image'] ?>" alt="<?= $row['ProductName'] ?>">
+  </section>
 
-  </body>
-</html>
+  <!-- Customer Reviews Carousel (h1) -->
+  <?php if (!empty($reviews)): ?>
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><i class="fa-solid fa-heart"></i> Khách hàng nói gì</span>
+          <h2 class="section-heading">Những khoảnh khắc đáng nhớ tại quán</h2>
+        </div>
+      </div>
+      <div class="carousel-wrap">
+        <button type="button" class="carousel-side-btn carousel-side-btn--prev" id="revPrev" aria-label="Xem đánh giá trước">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div class="review-carousel" id="reviewCarousel">
+          <?php foreach ($reviews as $rv): ?>
+            <article class="review-card">
+              <div class="stars" aria-label="<?= (int)$rv['Rating'] ?> trên 5 sao">
+                <?= str_repeat('★', (int)$rv['Rating']) . str_repeat('☆', max(0, 5 - (int)$rv['Rating'])) ?>
+              </div>
+              <p class="review-quote">“<?= e($rv['Comment']) ?>”</p>
+              <div class="review-author">
+                <div>
+                  <strong><?= e($rv['AuthorName']) ?></strong>
+                  <span><?= e($rv['ProductName'] ?: 'Khách hàng 22COFFEE') ?></span>
+                </div>
+                <span class="badge badge-gold">Đã trải nghiệm</span>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+        <button type="button" class="carousel-side-btn carousel-side-btn--next" id="revNext" aria-label="Xem đánh giá tiếp theo">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <!-- Grand CTA Band -->
+  <section class="section" style="padding-top: 20px;">
+    <div class="container">
+      <div class="cta-band">
+        <div>
+          <h2>Sẵn sàng cho trải nghiệm cà phê đỉnh cao hôm nay?</h2>
+          <p>Hơn <?= $totalProducts ?> món đồ uống &amp; bánh nướng bơ Pháp luôn sẵn sàng. Đặt online giao tận nơi trong 25 phút hoặc đặt bàn trước tại 22COFFEE.</p>
+        </div>
+        <div class="cta-actions">
+          <a href="menu.php" class="btn btn-gold btn-lg">Đặt món ngay</a>
+          <a href="contact.php" class="btn btn-light btn-lg">Đặt bàn nhóm</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<?php require_once __DIR__ . '/includes/footer.php'; ?>
