@@ -106,12 +106,6 @@ web-coffeeshopdestop-master/
    - Đăng nhập: `http://localhost/web-coffeeshopdestop-master/sign.php`
    - Quản trị: `http://localhost/web-coffeeshopdestop-master/admin.php`
 
-### Tài khoản mẫu (nên đổi mật khẩu khi đưa lên hosting thật)
-| Vai trò | Tên đăng nhập | Mật khẩu |
-|---|---|---|
-| Admin | `admin` | `123` |
-| Nhân viên | `nv1` | `123` |
-| Khách hàng | `user1` | `123` |
 
 ---
 
